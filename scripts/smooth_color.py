@@ -310,6 +310,11 @@ def smooth_single(video_path: str, output_path: str, window: int,
                 print(f"  {detrend_degree} 次 detrend + 锚定到首 {face_anchor}s 人脸均值...")
                 delta = detrend_and_anchor(face_series, face_anchor, fps, degree=detrend_degree)
                 delta = smooth_delta(delta, window)
+                # 尾帧硬锚定:保证最后一帧人脸色温严格等于首段均值,首尾差异 = 0
+                head_frames_n = min(max(1, int(round(face_anchor * fps))), total)
+                head_ref = face_series[:head_frames_n, :2].mean(axis=0)
+                delta[-1] = head_ref - face_series[-1, :2]
+                print(f"  尾帧硬锚定: delta[-1] = head_ref - face[-1] = [{delta[-1, 0]:+.2f}, {delta[-1, 1]:+.2f}]")
                 dA_range = (delta[:, 0].min(), delta[:, 0].max())
                 dB_range = (delta[:, 1].min(), delta[:, 1].max())
                 print(f"  校正量范围: dA [{dA_range[0]:+.2f}, {dA_range[1]:+.2f}], dB [{dB_range[0]:+.2f}, {dB_range[1]:+.2f}]")
